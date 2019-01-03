@@ -1,12 +1,13 @@
 ## Overview
 HoneyDos - Web 
-Desktop Backend
+
+API Backend & Web Desktop/Mobile Client
 
   HoneyDo.Web
     - ties into infrastructure and Domain as the entry point
 
     Program.cs 
-      - Functions that we can consume, it's the entry to the ClientApp. It is only run once on start, kicks off the web server (Kestrial)
+      - Functions that we can consume, it's the entry to the API and serves the web client. It is only run once on start, kicks off the web server (Kestrel)
 
     Startup.cs
       - Dotnet core runs through the startup to configure the services and the application itself
@@ -14,25 +15,28 @@ Desktop Backend
         - Adding MVC (from template)
         - Context Options from Infrastructure (JwtKey, ConnectionString, etc)
         - Add Auth details (JwtToken)
+        - `_configuration` contains env vars
     
     Controllers
       - TodoController.cs
         - How the clientapp/web uses the Todo
         - `Task` is making the function async
         - Task<IActionResult> allows us to return 204 which is success, no content
-        - Route has the Autorize which requires the JwtToken to be in the route so that we can authorize the request
-        - Dotnet does the dependancy injection
-          We pass the IRepository, the IAccountAccessor to the Todo Controller and it pulls out the Todo
-        - [HttpGet] gets mapped to API Todos
-        - [HttpPost] gets mapped to API Todos
-        - [HttpPut ("{id}/complete"), HttpDelete("{id}/complete")] Takes a route of /{id}/complete to put and delete.
-          - If it is PUT and there is no value, then we have a BadRequest.
+          - Look at `Controller` parent class for methods that return `IActionResult`
+        - Route has the Authorize which requires the JwtToken to be present and authenticate to consume endpoints
+          - this can be done at a controller or an endpoint level
+        - dotnet does constructor-based dependency injection
+          - We ask for IRepository and IAccountAccessor in Todo Controller constructor and it pulls out the implementation added in `Startup.cs`
+        - [Http{Get | Post | Delete | Put}] maps a function to an given URL route making an endpoint
+          - [HttpPut ("{id}/complete"), HttpDelete("{id}/complete")] Takes a route of /{id}/complete to put and delete.
+            - If it is PUT and there is no value, then we have a BadRequest.
     
     Models
       TodoCreateFormModel.cs
-        - This checks the Todo from the client against the model and if it's valid, it processes the request otherwise it returns bad request.
+        - The data model used in TodoController to create a Todo
 
       - TokenController.cs
+        - used for registering and generating tokens
         - /api/token/test-token
           Can use this route ONLY in development to get a token for a user to mimic them
         - Environment (Development) only and if it's different, it returns a 404
@@ -57,7 +61,7 @@ Desktop Backend
     - Database connections
     - HoneyDoContext.cs is dependant on PostgreSQL (Npgsql, does the heavy lifting)
     - _connectionString is where it connects to the database, we set up for docker automatically or in production (it uses heroku envvar)
-    - IOptions (Look for input <Class> name)
+    - IOptions used for delivering options to injected services (Look for input <Class> name)
     Context
       - ContextRepository.cs implements the IRepository. Combines the repository with the context (database - DbSet<tables>) and we have the implementation of IRepository
         - It implements the Task Add<T task>() function, Find, etc. It's the details of what's happening under the hood.
